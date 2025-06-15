@@ -28,3 +28,5 @@ env/
 compiled/
 */compiled/
 fully-working-template.txt
+**.pyc
+__pycache__/

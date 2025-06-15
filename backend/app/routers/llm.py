@@ -142,7 +142,9 @@ def chat(data: dict,current_user : Annotated[User, Depends(get_current_active_us
   resume = db.get(Resume, resume_id)
   if not resume.rendered_latex:
     raise HTTPException(status_code=404, detail="Rendered latex not found! Initiate /resumes/generate_latex first")
-  user_id = resume.user.id
+  user_id = current_user.id
+  if user_id!= resume.user_id:
+    raise HTTPException(status_code=403, detail="You are not authorized to access this resume")
   session_id = str(user_id)+str(resume.id)
   if session_id not in chat_sessions:
     chat_config = types.GenerateContentConfig(

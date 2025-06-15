@@ -21,7 +21,7 @@
     resume_id: String
   });
 
-  onMounted(async () => {
+  const fetchAndRenderResume = async () =>{
     try {
       // const response = await api.get(`/resumes/${props.resume_id}`);
       // fetched_latex.value = response.data;
@@ -35,7 +35,9 @@
     } catch (error) {
       console.error('Error fetching resume:', error);
     }
-  });
+  }
+
+  onMounted(fetchAndRenderResume);
 
   const startChat = () => {
     chatStarted.value = true;
@@ -70,32 +72,38 @@
     // Scroll to bottom of chat after adding user message
     scrollToBottom();
     
-    // Simulate AI response (replace with actual API call)
-    setTimeout(() => {
-      isTyping.value = false;
+    //  AI response API call
+    try{
+      const response = await api.post('/llm/chat', {
+        message: userQuery,
+        resume_id: props.resume_id
+      });
+      const aiResponse = response.data.reply.follow_up
+      console.log('AI Response:', aiResponse); 
+      if(response.data.reply.modify_resume) {
+        console.log('Resume latex updated. Initaite recompilation of resume.');
+        pdfBlobUrl.value = null; // Reset the PDF URL to trigger re-fetch
+        is_resume_fetched.value = false; // Reset the fetched state
+        //initiate recompilation of resume on backend
+        const recompilationResponse = await api.post('/resumes/compile', {
+          resume_id: props.resume_id
+        });
+        await fetchAndRenderResume(); // Re-fetch the resume
+      }
       messages.value.push({
         id: messages.value.length + 1,
         type: 'ai',
-        content: generateAIResponse(userQuery),
+        content: aiResponse,
         timestamp: new Date()
       });
-      
-      // Scroll to bottom again after new message
-      scrollToBottom();
-    }, 1500);
-  };
+      isTyping.value = false;
 
-  const generateAIResponse = (query) => {
-    // This would be replaced with actual AI API call
-    const responses = [
-      "I've analyzed your resume and found some areas we can improve. Would you like me to enhance your job descriptions with more impactful language?",
-      "Your experience section looks good, but we could make it more quantifiable. Adding metrics and achievements would strengthen it significantly.",
-      "I notice your skills section could be more tailored to the job market. Would you like me to suggest some relevant skills based on current industry trends?",
-      "The formatting of your education section could be improved for better readability. Would you like me to restructure it?",
-      "Your resume is looking strong! One suggestion would be to add a brief professional summary at the top to catch the recruiter's attention."
-    ];
-    
-    return responses[Math.floor(Math.random() * responses.length)];
+    }catch (error) {
+      console.error('Error sending message:', error);
+      isTyping.value = false;
+      return;
+    }
+    scrollToBottom();
   };
 
   const formatTime = (date) => {

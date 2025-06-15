@@ -3,7 +3,7 @@ import { useAuthStore } from "../stores/auth";
 
 const api = axios.create({
   baseURL : '/api',
-  timeout: 10000,
+  timeout: 1000000,
 });
 
 api.interceptors.request.use(
