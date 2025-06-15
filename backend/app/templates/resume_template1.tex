@@ -1,0 +1,46 @@
+\documentclass[11pt]{article}
+
+\usepackage[a4paper, margin=1in]{geometry}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{parskip}
+
+\titleformat{\section}{\normalfont\Large\bfseries}{}{0em}{}
+\titlespacing*{\section}{0pt}{1em}{0.5em}
+
+\begin{document}
+
+\begin{center}
+    {\LARGE \textbf{ {{ name }} }} \\
+\end{center}
+
+\vspace{1em}
+
+{% if contact %}
+\section*{Contact}
+\begin{itemize}[leftmargin=*]
+    {% for line in contact %}
+    \item {{ line }}
+    {% endfor %}
+\end{itemize}
+{% endif %}
+
+{% if experience %}
+\section*{Experience}
+\begin{itemize}[leftmargin=*]
+    {% for job in experience %}
+    \item {{ job }}
+    {% endfor %}
+\end{itemize}
+{% endif %}
+
+{% if education %}
+\section*{Education}
+\begin{itemize}[leftmargin=*]
+    {% for school in education %}
+    \item {{ school }}
+    {% endfor %}
+\end{itemize}
+{% endif %}
+
+\end{document}

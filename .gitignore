@@ -1,0 +1,30 @@
+# Node dependencies
+node_modules/
+
+# Vite build output
+dist/
+
+# Local env files
+.env
+.env.*.local
+
+# Vite cache
+.vite/
+
+# Log files
+npm-debug.log*
+
+# IDEs and editors
+.vscode/
+
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Virtual environment and backend files
+.env
+env/
+compiled/
+*/compiled/
+fully-working-template.txt
