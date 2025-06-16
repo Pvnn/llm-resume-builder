@@ -2,6 +2,7 @@
   import api from '@/lib/axios';
   import { onMounted, defineProps, ref } from 'vue';
   import Header from '@/components/Header.vue';
+  import MarkdownRenderer from '@/components/MarkdownRenderer.vue';
 
   const is_resume_fetched = ref(false);
   const chatStarted = ref(false);
@@ -9,7 +10,7 @@
     {
       id: 1,
       type: 'ai',
-      content: "Hi there! I'm your AI resume assistant. I can help enhance your resume with professional language, better formatting, and tailored content for your target roles.",
+      content: ["Hi there! I'm your AI resume assistant. I can help enhance your resume with professional language, better formatting, and tailored content for your target roles."],
       timestamp: new Date()
     }
   ]);
@@ -25,10 +26,13 @@
     try {
       // const response = await api.get(`/resumes/${props.resume_id}`);
       // fetched_latex.value = response.data;
-      const response = await api.get(`/resumes/pdf/${props.resume_id}`, {
+      const response = await api.get(`/resumes/pdf/${props.resume_id}?t=${Date.now()}`, {
         responseType: 'blob'
       });
       const blob = new Blob([response.data], { type: 'application/pdf' });
+      if (pdfBlobUrl.value) {
+        URL.revokeObjectURL(pdfBlobUrl.value); // Free up memory
+      }
       pdfBlobUrl.value = URL.createObjectURL(blob);
       is_resume_fetched.value = true;
       console.log('Resume fetched and rendered successfully');
@@ -59,7 +63,7 @@
     messages.value.push({
       id: messages.value.length + 1,
       type: 'user',
-      content: newMessage.value,
+      content: formatResponse(newMessage.value),
       timestamp: new Date()
     });
     
@@ -93,7 +97,7 @@
       messages.value.push({
         id: messages.value.length + 1,
         type: 'ai',
-        content: aiResponse,
+        content: formatResponse(aiResponse),
         timestamp: new Date()
       });
       isTyping.value = false;
@@ -109,6 +113,24 @@
   const formatTime = (date) => {
     return new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   };
+
+  function formatResponse(response) {
+    if (typeof response === 'string') {
+      return [response]; // user message
+    }
+
+    if (typeof response === 'object' && response !== null) {
+      if ('message' in response) {
+        return [response.message]; // single AI message
+      }
+      // multiple AI suggestions/questions
+      return Object.keys(response)
+        .sort()
+        .map(k => `**${k}.** ${response[k]}`)
+    }
+
+    return [];
+  }
 </script>
 
 <template>
@@ -148,7 +170,10 @@
                 'max-w-xs rounded-lg p-3', 
                 message.type === 'user' ? 'bg-indigo-600 text-white ml-auto rounded-br-none' : 'bg-gray-100 text-gray-800 rounded-bl-none'
               ]">
-                {{ message.content }}
+                <!-- {{ message.content }} -->
+                  <div v-for="normalized_msg in message.content">
+                    <MarkdownRenderer :content="normalized_msg" />
+                  </div>
               </div>
               <div :class="[
                 'text-xs mt-1 text-gray-500',

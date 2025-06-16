@@ -84,5 +84,5 @@ def get_resume_pdf(resume_id: int,current_user: Annotated[User, Depends(get_curr
     if not os.path.isfile(file_path):
         raise HTTPException(status_code=404, detail="PDF not found")
     
-    return FileResponse(file_path, media_type='application/pdf')
+    return FileResponse(file_path, media_type='application/pdf', headers={"Cache-Control": "no-store"})
    
