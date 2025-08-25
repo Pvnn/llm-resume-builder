@@ -1,65 +1,92 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import TemplateCard from '@/components/TemplateCard.vue';
 import Header from '@/components/Header.vue';
+import api from '@/lib/axios';
 
-// Template data
-const templates = [
-  {
-    id: '1',
-    name: "Jake's Resume",
-    description: "ATS Optimized. Tech roles relevant. Classy minimal template.",
-    rating: '5.0',
-    category: 'tech'
-  },
-  {
-    id: '2',
-    name: "Sarah's Resume",
-    description: "Perfect for finance roles. Sleek, modern template.",
-    rating: '4.5',
-    category: 'finance'
-  },
-  {
-    id: '3',
-    name: "Zo's Resume",
-    description: "May struggle with ATS. Design heavy. Preferred for graphic design roles.",
-    rating: '3.5',
-    category: 'creative'
-  },
-  {
-    id: '4',
-    name: "Frank's Resume",
-    description: "ATS Optimized. Perfect for academic roles. Old school but loved till today.",
-    rating: '4.9',
-    category: 'academic'
+// Make templates reactive and start as empty array
+const templates = ref([]);
+const isLoading = ref(true);
+const error = ref(null);
+
+// Load templates after component mounts
+onMounted(async () => {
+  try {
+    const response = await api.get('/resumes/templates/all');
+    const transformedData = response.data.map(item => ({
+      id: String(item.id || item.template_id || ''),
+      name: item.name || item.title || '',
+      description: item.description || '',
+      rating: String(item.rating || '0'),
+      category: item.category || 'all'
+    }));
+    
+    templates.value = transformedData;
+    console.log('Transformed templates:', transformedData);
+  } catch (err) {
+    error.value = 'Failed to load templates';
+    console.error('API Error:', err);
+  } finally {
+    isLoading.value = false;
   }
-];
+});
 
 // Filter functionality
 const categories = ['all', 'tech', 'finance', 'creative', 'academic'];
 const activeCategory = ref('all');
 
+// Search functionality
+const searchQuery = ref('');
+
 const filteredTemplates = () => {
-  if (activeCategory.value === 'all') {
-    return templates;
+  let result = templates.value; // ✅ Added .value
+  
+  // Filter by category
+  if (activeCategory.value !== 'all') {
+    result = result.filter(template => template.category === activeCategory.value);
   }
-  return templates.filter(template => template.category === activeCategory.value);
+  
+  // Filter by search query
+  if (searchQuery.value.trim()) {
+    const query = searchQuery.value.toLowerCase().trim();
+    result = result.filter(template => 
+      template.name.toLowerCase().includes(query) ||
+      template.description.toLowerCase().includes(query)
+    );
+  }
+  
+  return result;
 };
 
 const setCategory = (category) => {
   activeCategory.value = category;
 };
-
-// Search functionality
-const searchQuery = ref('');
 </script>
+
 
 <template>
   <div class="min-h-screen bg-slate-50">
     <!-- Navigation -->
     <Header/>
+    <!-- Loading State -->
+    <div v-if="isLoading" class="flex justify-center items-center min-h-screen">
+      <div class="text-center">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-violet-600 mx-auto mb-4"></div>
+        <p class="text-slate-600">Loading templates...</p>
+      </div>
+    </div>
 
-    <main>
+    <!-- Error State -->
+    <div v-else-if="error" class="flex justify-center items-center min-h-screen">
+      <div class="text-center">
+        <p class="text-red-600 mb-4">{{ error }}</p>
+        <button @click="location.reload()" class="bg-violet-600 text-white px-4 py-2 rounded">
+          Retry
+        </button>
+      </div>
+    </div>
+
+    <main v-else-if="templates.length > 0">
       <!-- Hero Section -->
       <section class="py-16 md:py-24">
         <div class="container mx-auto px-4 text-center">

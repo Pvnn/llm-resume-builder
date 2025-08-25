@@ -22,6 +22,8 @@ class Template(Base):
   name: Mapped[str] = mapped_column(String(50))
   latex_source : Mapped[str] = mapped_column(Text)
   schema_metadata : Mapped[dict] = mapped_column(JSON)
+  description : Mapped[str] = mapped_column(Text)
+  category : Mapped[str] = mapped_column(Text)
   resumes : Mapped[list["Resume"]] = relationship(back_populates="template")
 
 class Resume(Base):

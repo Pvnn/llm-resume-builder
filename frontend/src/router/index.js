@@ -22,7 +22,7 @@ const router = createRouter({
       // this generates a separate chunk (About.[hash].js) for this route
       // which is lazy-loaded when the route is visited.
       component: TemplatesView,
-      meta : { requiresAuth: true},  // Example of a route that requires authentication
+      meta : { requiresAuth: true}, 
     },
     {
       path: '/form/:id',

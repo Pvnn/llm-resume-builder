@@ -1,22 +1,47 @@
 <script setup>
-defineProps({
+import api from '@/lib/axios';
+import { useRouter } from 'vue-router';
+import { useAuthStore } from '@/stores/auth';
+const authStore = useAuthStore()
+const router = useRouter()
+const props = defineProps({
   id: {
     type: String,
-    required: true
+    required: true,
+    validator: (value) => value && value.length > 0
   },
   name: {
     type: String,
-    required: true
+    required: true,
+    validator: (value) => value && value.length > 0
   },
   description: {
     type: String,
     required: true
   },
   rating: {
-    type: String,
-    required: true
+    type: [String, Number],
+    required: true,
+    validator: (value) => !isNaN(parseFloat(value))
   }
 });
+async function goToFormorEdit(){
+  const user_data = authStore.user.user_data;
+  if(user_data){
+    const payload = {
+      template_id : parseInt(props.id),
+      data : user_data,
+    }
+    try{
+      const response = await api.post('/resumes/generate-latex', payload)
+      router.push({ name: 'Edit', params: { resume_id :response.data.resume_id } })
+    }catch(error){
+      console.error('Failed to route because of :', error)
+    }
+  }else{
+    router.push({ name: 'Form', params: { id :props.id } })
+  }
+}
 </script>
 
 <template>
@@ -52,7 +77,7 @@ defineProps({
       </div>
     </div>
     <div class="border-t border-slate-100 p-4">
-      <button class="w-full rounded-md bg-violet-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-700">
+      <button class="w-full rounded-md bg-violet-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-700" style="cursor: pointer;" @click="goToFormorEdit">
         Use this template
       </button>
     </div>

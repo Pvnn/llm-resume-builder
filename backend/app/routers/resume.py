@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from db import get_db
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from db.models import Resume, Template, User
 from typing import Annotated
@@ -42,7 +43,11 @@ async def generate_latex(payload : dict, current_user : Annotated[User, Depends(
 
 @router.post('/compile')
 async def compile_resume(data : dict,current_user : Annotated[User, Depends(get_current_active_user)], db: Session = Depends(get_db)) :
-  resume = db.get(Resume, data.get("resume_id"))
+  resume = db.scalars(
+    select(Resume)
+    .where(Resume.id == data.get("resume_id"))
+    .execution_options(populate_existing=True)
+  ).first()
   if not resume or not resume.rendered_latex:
     raise HTTPException(status_code=404, detail="Resume not found or Resume latex not found")
   pdf_path = compile_latex_to_pdf(resume.rendered_latex, resume.id)
@@ -52,7 +57,7 @@ async def compile_resume(data : dict,current_user : Annotated[User, Depends(get_
 async def get_schema(template_id: int, db: Session = Depends(get_db)):
   template = db.get(Template, template_id)
   if not template:
-      raise HTTPException(status_code=404, detail="Template not found")
+    raise HTTPException(status_code=404, detail="Template not found")
   return template.schema_metadata
 
 @router.get('/{resume_id}')
@@ -71,18 +76,28 @@ def get_resume_latex(resume_id : int,current_user : Annotated[User, Depends(get_
 @router.get('/pdf/{resume_id}')
 def get_resume_pdf(resume_id: int,current_user: Annotated[User, Depends(get_current_active_user)], db: Session = Depends(get_db)):
     if not current_user:
-        raise HTTPException(status_code=401, detail="Not authenticated")
+      raise HTTPException(status_code=401, detail="Not authenticated")
     if not resume_id:
-        raise HTTPException(status_code=400, detail="resume_id is required")
+      raise HTTPException(status_code=400, detail="resume_id is required")
     resume = db.get(Resume, resume_id)
     if not resume:
-        raise HTTPException(status_code=404, detail="Resume not found")
+      raise HTTPException(status_code=404, detail="Resume not found")
     if resume.user_id != current_user.id:
         raise HTTPException(status_code=403, detail="You do not have permission to access this resume")
     pdf_name = f"resume_{resume_id}.pdf"
     file_path = os.path.join(PDF_DIR, pdf_name)
     if not os.path.isfile(file_path):
-        raise HTTPException(status_code=404, detail="PDF not found")
+      raise HTTPException(status_code=404, detail="PDF not found")
     
     return FileResponse(file_path, media_type='application/pdf', headers={"Cache-Control": "no-store"})
    
+@router.get('/templates/all')
+def get_all_templates(current_user : Annotated[User, Depends(get_current_active_user)], db: Session = Depends(get_db)):
+  if not current_user:
+    raise HTTPException(status_code=401, detail="Not authenticated")
+  templates = db.scalars(select(Template)).all()
+  template_data = []
+  for template in templates:
+    data = {'id' : template.id, 'name' : template.name, 'description': template.description, 'category': template.category, 'rating' : '5.0'}
+    template_data.append(data)
+  return template_data

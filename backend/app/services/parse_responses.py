@@ -16,6 +16,7 @@ def parse_chat_response(text: str) -> dict :
     return parsed
   except Exception as e:
     print("Error parsing response:", e)
+    print(text)
     return {"follow_up": {"message" : "Sorry, we couldn't process your request."}, "modify_resume": "false"}
 
 def parse_enhance_response(text: str) -> dict :

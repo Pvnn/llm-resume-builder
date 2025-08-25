@@ -38,6 +38,21 @@
       console.log('Resume fetched and rendered successfully');
     } catch (error) {
       console.error('Error fetching resume:', error);
+      try{
+        const response1 = await api.post('/resumes/compile', {"resume_id" : props.resume_id} );
+        const response = await api.get(`/resumes/pdf/${props.resume_id}?t=${Date.now()}`, {
+          responseType: 'blob'
+        });
+        const blob = new Blob([response.data], { type: 'application/pdf' });
+        if (pdfBlobUrl.value) {
+          URL.revokeObjectURL(pdfBlobUrl.value); // Free up memory
+        }
+        pdfBlobUrl.value = URL.createObjectURL(blob);
+        is_resume_fetched.value = true;
+        console.log('Resume fetched and rendered successfully');
+      }catch(error){
+        console.error('Failed to ompile resume pdf :', error)
+      }
     }
   }
 
